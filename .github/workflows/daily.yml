@@ -1,0 +1,45 @@
+name: Refresh gifts
+on:
+  schedule:
+    # Twice a day. The gifts change daily; the second run keeps prices under Amazon's 24-hour limit if one run is late.
+    - cron: '17 9,21 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: {group: pages, cancel-in-progress: false}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: read, pages: write, id-token: write}
+    environment: {name: github-pages, url: '${{ steps.deploy.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 22}
+      - run: node --test
+      - run: node build.mjs
+        env:
+          AMAZON_PARTNER_TAG: ${{ vars.AMAZON_PARTNER_TAG }}
+          AMAZON_CREDENTIAL_VERSION: ${{ vars.AMAZON_CREDENTIAL_VERSION }}
+          AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
+          AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: _site}
+      - id: deploy
+        uses: actions/deploy-pages@v5
+  keepalive:
+    # GitHub switches off schedules in public repositories after 60 days without a commit.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 2592000 ]; then
+            date -u +%F > .last-active
+            git add .last-active
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Keep daily refresh active'
+            git push
+          fi

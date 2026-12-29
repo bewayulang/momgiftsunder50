@@ -1,4 +1,4 @@
-# MomGiftsUnder25.com
+# MomGiftsUnder50.com
 
 A static page plus a job that pulls products, photos and prices from Amazon's Creators API and republishes the site to GitHub Pages.
 
@@ -18,9 +18,10 @@ Never put the credentials in a file here.
 
 ## How it behaves
 
-- Runs at 09:17 and 21:17 UTC. Each day shows 24 of the 40 gift ideas in `themes.json`, with a different product for each.
-- A product must match its idea, be new, in stock and $25 or less.
+- Runs at 09:17 and 21:17 UTC. Every gift idea in `gifts.js` shows a different Amazon product each day, in a new order.
+- A product must match its idea, be new, in stock and $50 or less.
 - If Amazon fails, the last good site stays up and GitHub emails you. The page hides prices once they are 24 hours old.
-- Edit `themes.json` to change ideas, jokes, scores or searches. `must` is the word the product title has to contain.
+- Edit `gifts.js` to change gifts, jokes, tips, card messages, scores and filter tags. Its first lines explain every field.
+- Shortcut links such as `/#mother-in-law` or `/#first-mothers-day` open the page already filtered. They are listed under `SETS` in `index.html`.
 
 Check changes with `node --test`. Preview with `node build.mjs`, then serve `_site`.

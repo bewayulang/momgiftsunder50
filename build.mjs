@@ -3,7 +3,9 @@
 // Without credentials it still builds the site: affiliate search links, no prices.
 import {readFile, writeFile, mkdir, copyFile} from 'node:fs/promises';
 
-export const LIMIT = 25, SHOW = 24, MIN = 12, PICK_FROM = 5;
+import {GIFTS, LIMIT} from './gifts.js';
+
+export const MIN = 20, PICK_FROM = 5;
 const MARKET = 'www.amazon.com';
 const TOKEN_URL = {
   '2.1': 'https://creatorsapi.auth.us-east-1.amazoncognito.com/oauth2/token',
@@ -35,7 +37,7 @@ async function authorize(fetcher, {id, secret, version}, pause) {
   return `Bearer ${data.access_token}${v3 ? '' : `, Version ${version}`}`;
 }
 
-// Keeps an Amazon item only if it is on theme, new, in stock and really $25 or less.
+// Keeps an Amazon item only if it is on theme, new, in stock and within the price limit.
 export function usable(item, theme) {
   const title = item.itemInfo?.title?.displayValue, image = item.images?.primary?.large?.url;
   const offers = item.offersV2?.listings ?? [], offer = offers.find(o => o.isBuyBoxWinner) ?? offers[0];
@@ -46,17 +48,16 @@ export function usable(item, theme) {
   if (offer.condition?.value && !/^new$/i.test(offer.condition.value)) return null;
   if (!new RegExp(theme.must, 'i').test(title)) return null;
   if (!/^https:\/\/www\.amazon\.com\//.test(item.detailPageURL ?? '') || !/^https:\/\//.test(image)) return null;
-  return {id: item.asin, title, price: money.amount, url: item.detailPageURL, image,
-    name: theme.name, cat: theme.cat, score: theme.score, text: theme.text, query: theme.query};
+  return {id: theme.id, asin: item.asin, title, price: money.amount, url: item.detailPageURL, image};
 }
 
-// The day number decides which themes appear and which product each shows, so the site changes daily
+// The day number decides which product each gift idea shows, so the products change daily
 // but both runs on the same day agree.
-export async function fetchGifts({themes, creds, tag, now = new Date(), fetcher = fetch, pause = 1200, log = console.log}) {
+export async function fetchGifts({themes = GIFTS, creds, tag, now = new Date(), fetcher = fetch, pause = 1200, log = console.log}) {
   const day = Math.floor(now / 864e5), auth = await authorize(fetcher, creds, pause);
   const gifts = [], seen = new Set();
-  for (let i = 0; i < themes.length && gifts.length < SHOW; i++) {
-    const theme = themes[(day * 5 + i) % themes.length];
+  for (let i = 0; i < themes.length; i++) {
+    const theme = themes[i];
     if (i) await sleep(pause); // new accounts are limited to about one request a second
     let data;
     try {
@@ -68,10 +69,10 @@ export async function fetchGifts({themes, creds, tag, now = new Date(), fetcher 
       if (/ (401|403):/.test(e.message)) throw e; // bad keys or lost access: every other call would fail too
       log(`${theme.id}: ${e.message}`); continue;
     }
-    const found = (data.searchResult?.items ?? []).map(x => usable(x, theme)).filter(x => x && !seen.has(x.id)).slice(0, PICK_FROM);
+    const found = (data.searchResult?.items ?? []).map(x => usable(x, theme)).filter(x => x && !seen.has(x.asin)).slice(0, PICK_FROM);
     if (!found.length) { log(`${theme.id}: nothing suitable today`); continue; }
     const gift = found[day % found.length];
-    seen.add(gift.id); gifts.push(gift);
+    seen.add(gift.asin); gifts.push(gift);
   }
   if (gifts.length < MIN) throw new Error(`Only ${gifts.length} gifts found, need ${MIN}. Leaving the current site in place.`);
   return gifts;
@@ -92,10 +93,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const creds = {id: e.AMAZON_CREDENTIAL_ID?.trim(), secret: e.AMAZON_CREDENTIAL_SECRET?.trim(), version: e.AMAZON_CREDENTIAL_VERSION?.trim() || '3.1'};
   let items = [];
   if (creds.id && creds.secret) {
-    items = await giftsOrNone({themes: JSON.parse(await readFile('themes.json', 'utf8')), creds, tag});
+    items = await giftsOrNone({creds, tag});
   } else console.log('No Amazon credentials yet: building without live products or prices.');
   await mkdir('_site', {recursive: true});
-  await copyFile('index.html', '_site/index.html');
+  // A plain list inside the page, for search engines and before the script runs. The page replaces it.
+  const html = await readFile('index.html', 'utf8'), slot = '<div id="grid" class="grid"></div>';
+  if (!html.includes(slot)) throw new Error('index.html has lost its grid');
+  await writeFile('_site/index.html', html.replace(slot, () => slot.replace('></div>', `>${GIFTS.map(g => `<div><h3>${g.name}</h3><p>${g.text}</p></div>`).join('')}</div>`)));
+  await copyFile('gifts.js', '_site/gifts.js');
   await writeFile('_site/products.json', JSON.stringify({tag, updated: new Date().toISOString(), items}));
   console.log(`Built _site with ${items.length} live gifts.`);
 }

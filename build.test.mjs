@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {fetchGifts, giftsOrNone, usable, SHOW} from './build.mjs';
+import {fetchGifts, giftsOrNone, usable} from './build.mjs';
+import {GIFTS as themes, FILTERS} from './gifts.js';
 
-const themes = JSON.parse(readFileSync(new URL('themes.json', import.meta.url), 'utf8'));
+const SHOW = themes.length;
 const creds = {id: 'x', secret: 'y', version: '3.1'};
 const item = (asin, title, amount = 19.99, extra = {}) => ({asin, detailPageURL: `https://www.amazon.com/dp/${asin}?tag=t-20`,
   itemInfo: {title: {displayValue: title}}, images: {primary: {large: {url: `https://m.media-amazon.com/images/${asin}.jpg`}}},
@@ -17,13 +17,16 @@ const amazon = (calls = [], edit = x => x) => async (url, o) => {
 const run = (day, fetcher) => fetchGifts({themes, creds, tag: 't-20', now: new Date(day + 'T12:00Z'), fetcher, pause: 0, log() {}});
 
 test('themes are unique and complete', () => {
-  assert.equal(new Set(themes.map(t => t.id)).size, 40);
-  for (const t of themes) { new RegExp(t.must); assert.ok(t.query && t.text && t.cat && t.score); }
+  assert.equal(new Set(themes.map(t => t.id)).size, themes.length);
+  for (const t of themes) {
+    new RegExp(t.must); assert.ok(t.query && t.text && t.tip && t.card && t.art && t.score >= 1 && t.score <= 10 && t.price <= 50);
+    for (const k in FILTERS) for (const tag of t[k].split(' ')) assert.ok(FILTERS[k].tags[tag], `${t.id}: ${tag}`);
+  }
 });
 test('rejects wrong, expensive, used, hidden-price and unavailable products', () => {
   const t = themes.find(t => t.id === 'goat');
-  assert.ok(usable(item('A', 'Screaming Goat', 25), t));
-  assert.equal(usable(item('A', 'Screaming Goat', 25.01), t), null);
+  assert.ok(usable(item('A', 'Screaming Goat', 50), t));
+  assert.equal(usable(item('A', 'Screaming Goat', 50.01), t), null);
   assert.equal(usable(item('A', 'Rubber chicken'), t), null);
   assert.equal(usable(item('A', 'Goat', 9, {violatesMAP: true}), t), null);
   assert.equal(usable(item('A', 'Goat', 9, {condition: {value: 'Used'}}), t), null);
@@ -38,7 +41,7 @@ test('sends the documented request', async () => {
   assert.equal(JSON.parse(calls[1].body).partnerTag, 't-20');
 });
 test('same gifts all day, different gifts the next day', async () => {
-  const ids = async d => (await run(d, amazon())).map(g => g.id);
+  const ids = async d => (await run(d, amazon())).map(g => g.asin);
   const a = await ids('2027-01-01'), b = await ids('2027-01-01'), c = await ids('2027-01-02');
   assert.equal(a.length, SHOW); assert.deepEqual(a, b);
   assert.equal(c.filter(x => a.includes(x)).length, 0);
@@ -46,7 +49,7 @@ test('same gifts all day, different gifts the next day', async () => {
 test('survives throttling and one bad search, stops on lost access or too few gifts', async () => {
   let n = 0; const f = amazon();
   assert.equal((await run('2027-01-01', (u, o) => ++n === 3 ? new Response('', {status: 429}) : f(u, o))).length, SHOW);
-  assert.equal((await run('2027-01-01', amazon([], (r, t) => t.id === 'goat' ? new Response('bad', {status: 400}) : r))).length, SHOW);
+  assert.equal((await run('2027-01-01', amazon([], (r, t) => t.id === 'goat' ? new Response('bad', {status: 400}) : r))).length, SHOW - 1);
   await assert.rejects(run('2027-01-01', amazon([], () => new Response('AssociateNotEligible', {status: 403}))), /403/);
   await assert.rejects(run('2027-01-01', amazon([], () => Response.json({}))), /Only 0 gifts/);
 });

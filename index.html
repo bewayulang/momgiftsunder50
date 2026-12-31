@@ -69,6 +69,7 @@ article details p{margin-bottom:10px}blockquote{margin:0 0 10px;background:var(-
 .set{display:block;background:#fff;border:4px solid #3a0a1e;border-radius:20px;box-shadow:6px 8px 0 #3a0a1e;overflow:hidden;text-decoration:none;padding-bottom:16px}
 .set:hover h3{text-decoration:underline}.set>:not(.trio){margin:10px 18px 0}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:4px solid #3a0a1e}.trio>*{width:100%;height:112px;padding:10px;object-fit:contain}
+#guidelist{list-style:none;margin:20px 0 0;padding:0;columns:3 260px;column-gap:32px}#guidelist li{break-inside:avoid}#guidelist a{display:block;padding:9px 0;font-weight:600;font-size:17px;text-underline-offset:3px}
 footer{background:var(--soft);display:grid;gap:12px}
 dialog{border:0;background:none;padding:12px 14px 18px 8px;width:min(400px,94vw);color:var(--ink)}dialog::backdrop{background:#3a0a1ed0}dialog .row{margin-top:20px;justify-content:center}
 #bar{position:fixed;inset:auto 0 0;background:#3a0a1e;color:#fff;z-index:5;border-top:3px solid #ff9ec4}
@@ -84,7 +85,7 @@ output{font-size:20px;white-space:nowrap}#left{margin-left:auto}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header id="top">
-<nav><a class="logo" href="#top">MomGiftsUnder50</a><a href="#find">Find a gift</a><a href="#short">Tricky moms</a><a href="#about">How it works</a></nav>
+<nav><a class="logo" href="#top">MomGiftsUnder50</a><a href="#find">Find a gift</a><a href="guides/">Gift guides</a><a href="#about">How it works</a></nav>
 <div class="band hero"><div class="say">
 <h1>What did she say when you asked what she wants?</h1>
 <div id="says" role="group" aria-label="What she said"></div>
@@ -102,6 +103,7 @@ output{font-size:20px;white-space:nowrap}#left{margin-left:auto}
 <div class="row top"><input id="q" type="search" placeholder="Search gifts" aria-label="Search gifts"><select id="sort" aria-label="Sort"><option value="day">Today’s order</option><option value="cheap">Cheapest first</option><option value="sweet">Sweetest first</option><option value="odd">Oddest first</option></select><button id="clear">Clear filters</button></div>
 <p id="status" role="status"></p><p id="asof"></p><div id="grid" class="grid"></div><button id="more" style="margin:30px auto 0;display:flex"></button></div></div></section>
 <section class="band" id="short"><h2>Shortcuts for tricky moms</h2><div class="sets" id="sets"></div></section>
+<section class="band" id="guides"><h2>Gift guides</h2><ul id="guidelist"></ul></section>
 </main>
 <footer class="band" id="about"><h2>How it works</h2>
 <p id="note"></p>

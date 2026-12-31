@@ -22,6 +22,7 @@ Never put the credentials in a file here.
 - A product must match its idea, be new, in stock and $50 or less.
 - If Amazon fails, the last good site stays up and GitHub emails you. The page hides prices once they are 24 hours old.
 - Edit `gifts.js` to change gifts, jokes, tips, card messages, scores and filter tags. Its first lines explain every field.
+- Edit `guides.js` to change or add a gift guide page. Each entry becomes `/guides/<slug>/`, and joins the sitemap and the lists of guides by itself. Give each one its own introduction and reasons: near-copies hurt the site in search.
 - Shortcut links such as `/#mother-in-law` or `/#first-mothers-day` open the page already filtered. They are listed under `SETS` in `index.html`.
 
 Check changes with `node --test`. Preview with `node build.mjs`, then serve `_site`.

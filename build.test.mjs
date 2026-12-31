@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fetchGifts, forSearch, giftsOrNone, usable} from './build.mjs';
 import {GIFTS as themes, FILTERS} from './gifts.js';
+import {GUIDES} from './guides.js';
+import {capOf, guidePage} from './pages.mjs';
 
 const SHOW = themes.length;
 const creds = {id: 'x', secret: 'y', version: '3.1'};
@@ -64,4 +66,19 @@ test('search tags and sitemap use the address the site is really at', () => {
   const now = forSearch(page, 'https://someone.github.io/site');
   assert.ok(!now.html.includes('momgiftsunder50.com') && now.sitemap.includes('<loc>https://someone.github.io/site/</loc>'));
   assert.ok(forSearch(page, 'http://momgiftsunder50.com').robots.includes('https://momgiftsunder50.com/sitemap.xml'));
+});
+test('every guide is a distinct, complete page with working links', () => {
+  const site = 'https://example.com/', slugs = new Set(GUIDES.map(g => g.slug)), whys = GUIDES.flatMap(g => g.picks.map(p => p[1]));
+  assert.equal(slugs.size, GUIDES.length);
+  assert.equal(new Set(GUIDES.map(g => g.title)).size, GUIDES.length);
+  assert.equal(new Set(whys).size, whys.length, 'a reason is repeated');
+  for (const g of GUIDES) {
+    assert.ok(g.desc.length <= 160 && g.intro.length > 100 && g.picks.length >= 8, g.slug);
+    for (const [id] of g.picks) assert.ok(themes.find(t => t.id === id)?.price <= capOf(g), `${g.slug}: ${id}`);
+    const html = guidePage(g, site, 't-20');
+    assert.equal(html.match(/<h1>/g).length, 1);
+    assert.equal(html.match(/amazon\.com\/s\?[^"]*tag=t-20"/g).length, g.picks.length);
+    assert.ok(html.includes(`rel="canonical" href="${site}guides/${g.slug}/"`) && !/undefined|\[object/.test(html), g.slug);
+    for (const [, to] of html.matchAll(/href="\.\.\/([a-z0-9-]+)\/"/g)) assert.ok(slugs.has(to), to);
+  }
 });

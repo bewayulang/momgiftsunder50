@@ -88,6 +88,15 @@ export async function giftsOrNone(options) {
   }
 }
 
+// The address search engines should list. GitHub supplies the current one, so this follows the custom domain by itself.
+export function forSearch(html, address, now = new Date()) {
+  const home = 'https://momgiftsunder50.com/', url = address ? address.replace(/^http:/, 'https:').replace(/\/*$/, '/') : home;
+  if (html.split(home).length < 3) throw new Error('index.html has lost its canonical or og:url tag');
+  return {html: html.replaceAll(home, url),
+    robots: `User-agent: *\nAllow: /\n\nSitemap: ${url}sitemap.xml\n`,
+    sitemap: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${url}</loc><lastmod>${now.toISOString().slice(0, 10)}</lastmod></url>\n</urlset>\n`};
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const e = process.env, tag = e.AMAZON_PARTNER_TAG?.trim() || 'jamoe9006-20';
   const creds = {id: e.AMAZON_CREDENTIAL_ID?.trim(), secret: e.AMAZON_CREDENTIAL_SECRET?.trim(), version: e.AMAZON_CREDENTIAL_VERSION?.trim() || '3.1'};
@@ -97,10 +106,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else console.log('No Amazon credentials yet: building without live products or prices.');
   await mkdir('_site', {recursive: true});
   // A plain list inside the page, for search engines and before the script runs. The page replaces it.
-  const html = await readFile('index.html', 'utf8'), slot = '<div id="grid" class="grid"></div>';
+  const {html, robots, sitemap} = forSearch(await readFile('index.html', 'utf8'), e.SITE_URL?.trim()), slot = '<div id="grid" class="grid"></div>';
   if (!html.includes(slot)) throw new Error('index.html has lost its grid');
   await writeFile('_site/index.html', html.replace(slot, () => slot.replace('></div>', `>${GIFTS.map(g => `<div><h3>${g.name}</h3><p>${g.text}</p></div>`).join('')}</div>`)));
   await copyFile('gifts.js', '_site/gifts.js');
+  await writeFile('_site/robots.txt', robots);
+  await writeFile('_site/sitemap.xml', sitemap);
   await writeFile('_site/products.json', JSON.stringify({tag, updated: new Date().toISOString(), items}));
   console.log(`Built _site with ${items.length} live gifts.`);
 }

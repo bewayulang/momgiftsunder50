@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fetchGifts, giftsOrNone, usable} from './build.mjs';
+import {fetchGifts, forSearch, giftsOrNone, usable} from './build.mjs';
 import {GIFTS as themes, FILTERS} from './gifts.js';
 
 const SHOW = themes.length;
@@ -58,4 +58,10 @@ test('an account that is not eligible yet gets a site without prices, but bad ke
     fetcher: amazon([], () => Response.json({reason}, {status}))});
   assert.deepEqual(await go(403, 'AssociateNotEligible'), []);
   await assert.rejects(go(401, 'InvalidToken'), /401/);
+});
+test('search tags and sitemap use the address the site is really at', () => {
+  const page = '<link href="https://momgiftsunder50.com/"><meta content="https://momgiftsunder50.com/">';
+  const now = forSearch(page, 'https://someone.github.io/site');
+  assert.ok(!now.html.includes('momgiftsunder50.com') && now.sitemap.includes('<loc>https://someone.github.io/site/</loc>'));
+  assert.ok(forSearch(page, 'http://momgiftsunder50.com').robots.includes('https://momgiftsunder50.com/sitemap.xml'));
 });

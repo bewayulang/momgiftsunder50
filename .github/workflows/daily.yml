@@ -18,13 +18,15 @@ jobs:
       - uses: actions/setup-node@v7
         with: {node-version: 22}
       - run: node --test
+      - id: pages
+        uses: actions/configure-pages@v6
       - run: node build.mjs
         env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
           AMAZON_PARTNER_TAG: ${{ vars.AMAZON_PARTNER_TAG }}
           AMAZON_CREDENTIAL_VERSION: ${{ vars.AMAZON_CREDENTIAL_VERSION }}
           AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
           AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
-      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: {path: _site}
       - id: deploy

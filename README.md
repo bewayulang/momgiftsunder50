@@ -25,4 +25,21 @@ Never put the credentials in a file here.
 - Edit `guides.js` to change or add a gift guide page. Each entry becomes `/guides/<slug>/`, and joins the sitemap and the lists of guides by itself. Give each one its own introduction and reasons: near-copies hurt the site in search.
 - Shortcut links such as `/#mother-in-law` or `/#first-mothers-day` open the page already filtered. They are listed under `SETS` in `index.html`.
 
+## Pinterest
+
+`pins/pins.json` holds the pins and `pins/img/` their pictures. Each build publishes the ones that are due as RSS feeds, one per board, and Pinterest turns new feed items into pins. It is **off** until `start` is set in `pins.mjs`.
+
+1. On Pinterest, use a business account and make these boards: Gifts for Mom, Mother’s Day Gift Ideas, Funny Gifts for Mom, Christmas Gifts for Mom.
+2. Claim the website with the HTML tag option. Put the tag's `content` value in `verify` in `pins.mjs`, push to `main`, wait for the site to update, then finish the claim.
+3. Set `start` in `pins.mjs` to today's date and push. Three pins go out that day, one for each board but Christmas, then one a day.
+4. In Pinterest's settings, under bulk create / auto-publish, connect each feed to its board:
+   - `https://momgiftsunder50.com/pins/gifts-for-mom.xml`
+   - `https://momgiftsunder50.com/pins/mothers-day.xml`
+   - `https://momgiftsunder50.com/pins/funny.xml`
+   - `https://momgiftsunder50.com/pins/christmas.xml`, which appears on September 15
+
+To stop, disconnect the feeds on Pinterest. Setting `start` back to `null` also removes the pictures and feeds from the site. Do not change `start` or the order of `pins.json` once pins are going out, as that changes which ones are due.
+
+To change or add pins, edit `pins/tools/copy.mjs`, then run `node pins/tools/copy.mjs && node pins/tools/render.mjs`. Only the second needs Playwright. New pins join the end of the queue.
+
 Check changes with `node --test`. Preview with `node build.mjs`, then serve `_site`.

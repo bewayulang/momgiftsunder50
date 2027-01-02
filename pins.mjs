@@ -2,7 +2,7 @@
 import {readFile, writeFile, mkdir, copyFile, stat} from 'node:fs/promises';
 
 export const PINTEREST = {
-  start: null, // first day of posting, such as '2027-01-15'. Nothing is published while this is null.
+  start: '2027-01-02', // first day of posting. null switches the pins off. Do not change it once pins are going out.
   verify: '',  // the content="..." value of the p:domain_verify tag Pinterest gives you
 };
 export const FEEDS = {

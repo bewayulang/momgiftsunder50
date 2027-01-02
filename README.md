@@ -27,7 +27,7 @@ Never put the credentials in a file here.
 
 ## Pinterest
 
-`pins/pins.json` holds the pins and `pins/img/` their pictures. Each build publishes the ones that are due as RSS feeds, one per board, and Pinterest turns new feed items into pins. It is **off** until `start` is set in `pins.mjs`.
+`pins/pins.json` holds the pins and `pins/img/` their pictures. Each build publishes the ones that are due as RSS feeds, one per board, and Pinterest turns new feed items into pins. Posting started on `start` in `pins.mjs`; while that is `null`, nothing is published.
 
 1. On Pinterest, use a business account and make these boards: Gifts for Mom, Mother’s Day Gift Ideas, Funny Gifts for Mom, Christmas Gifts for Mom.
 2. Claim the website with the HTML tag option. Put the tag's `content` value in `verify` in `pins.mjs`, push to `main`, wait for the site to update, then finish the claim.

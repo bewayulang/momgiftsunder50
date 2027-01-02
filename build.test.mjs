@@ -4,6 +4,8 @@ import {fetchGifts, forSearch, giftsOrNone, usable} from './build.mjs';
 import {GIFTS as themes, FILTERS} from './gifts.js';
 import {GUIDES} from './guides.js';
 import {capOf, guidePage} from './pages.mjs';
+import {existsSync, readFileSync} from 'node:fs';
+import {FEEDS, PINTEREST, feed, released, schedule, verifyTag} from './pins.mjs';
 
 const SHOW = themes.length;
 const creds = {id: 'x', secret: 'y', version: '3.1'};
@@ -81,4 +83,30 @@ test('every guide is a distinct, complete page with working links', () => {
     assert.ok(html.includes(`rel="canonical" href="${site}guides/${g.slug}/"`) && !/undefined|\[object/.test(html), g.slug);
     for (const [, to] of html.matchAll(/href="\.\.\/([a-z0-9-]+)\/"/g)) assert.ok(slugs.has(to), to);
   }
+});
+const PINS = JSON.parse(readFileSync('pins/pins.json', 'utf8'));
+test('every pin is complete, distinct and links to a real guide', () => {
+  for (const k of ['slug', 'title', 'description', 'order']) assert.equal(new Set(PINS.map(p => p[k])).size, PINS.length, k);
+  for (const p of PINS) {
+    assert.ok(GUIDES.some(g => g.slug === p.guide) && FEEDS[p.board] && existsSync(`pins/img/${p.slug}.png`), p.slug);
+    assert.ok(p.title.length <= 100 && p.description.length <= 500 && /^[a-z0-9-]+$/.test(p.slug), p.slug);
+  }
+});
+test('pins stay off until a start date, then go out one a day, with Christmas held back', () => {
+  const on = d => released(PINS, '2027-01-15', new Date(d + 'T09:17Z')), any = PINS.filter(p => p.season === 'any');
+  assert.equal(released(PINS, null).length, 0);
+  assert.equal(on('2027-01-14').length, 0);
+  assert.equal(on('2027-01-15').length, new Set(any.map(p => p.board)).size);
+  assert.equal(on('2027-01-20').length - on('2027-01-19').length, 1);
+  assert.equal(on('2027-09-14').length, any.length);
+  assert.equal(on('2027-12-01').length, PINS.length);
+  assert.throws(() => schedule(PINS, 'Jan 15'));
+  if (PINTEREST.start) schedule(PINS, PINTEREST.start);
+});
+test('feeds escape text and give each pin its own link', () => {
+  const due = released(PINS, '2027-01-15', new Date('2028-01-01')).map(p => ({...p, size: 1})), xml = feed('A & B', due, 'https://example.com/');
+  const links = [...xml.matchAll(/<item>.*?<link>(.*?)<\/link>/g)].map(m => m[1]);
+  assert.equal(new Set(links).size, PINS.length);
+  assert.ok(xml.includes('A &amp; B') && !/&(?!amp;|lt;|gt;|quot;)/.test(xml));
+  assert.ok(verifyTag('<meta name="viewport">', 'abc').includes('p:domain_verify" content="abc"'));
 });

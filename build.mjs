@@ -6,6 +6,7 @@ import {readFile, writeFile, mkdir, copyFile} from 'node:fs/promises';
 import {GIFTS, LIMIT} from './gifts.js';
 import {GUIDES} from './guides.js';
 import {guideIndex, guideLinks, guidePage} from './pages.mjs';
+import {verifyTag, writePins} from './pins.mjs';
 
 export const MIN = 20, PICK_FROM = 5;
 const MARKET = 'www.amazon.com';
@@ -112,7 +113,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const {url, html, robots, sitemap} = forSearch(await readFile('index.html', 'utf8'), e.SITE_URL?.trim()), slot = '<div id="grid" class="grid"></div>';
   const list = '<ul id="guidelist"></ul>';
   if (!html.includes(slot) || !html.includes(list)) throw new Error('index.html has lost its grid or guide list');
-  await writeFile('_site/index.html', html.replace(list, () => list.replace('><', `>${guideLinks()}<`)).replace(slot, () => slot.replace('></div>', `>${GIFTS.map(g => `<div><h3>${g.name}</h3><p>${g.text}</p></div>`).join('')}</div>`)));
+  await writeFile('_site/index.html', verifyTag(html).replace(list, () => list.replace('><', `>${guideLinks()}<`)).replace(slot, () => slot.replace('></div>', `>${GIFTS.map(g => `<div><h3>${g.name}</h3><p>${g.text}</p></div>`).join('')}</div>`)));
   for (const f of ['gifts.js', 'guide.js', 'guide.css']) await copyFile(f, `_site/${f}`);
   await mkdir('_site/guides', {recursive: true});
   await writeFile('_site/guides/index.html', guideIndex(url));
@@ -120,8 +121,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await mkdir(`_site/guides/${g.slug}`, {recursive: true});
     await writeFile(`_site/guides/${g.slug}/index.html`, guidePage(g, url, tag));
   }
+  const pins = await writePins('_site', url);
   await writeFile('_site/robots.txt', robots);
   await writeFile('_site/sitemap.xml', sitemap);
   await writeFile('_site/products.json', JSON.stringify({tag, updated: new Date().toISOString(), items}));
-  console.log(`Built _site with ${items.length} live gifts and ${GUIDES.length} guides.`);
+  console.log(`Built _site with ${items.length} live gifts and ${GUIDES.length} guides and ${pins} Pinterest pins.`);
 }
